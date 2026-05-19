@@ -1,0 +1,183 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<title>AI Programs</title>
+</head>
+<body>
+<pre>
+% BFS
+edge(1,2).
+edge(1,3).
+edge(2,4).
+edge(3,5).
+edge(4,6).
+bfs(Start):-travel([Start],[]).
+travel([],_).
+travel([H|T],V):-member(H,V),travel(T,V).
+travel([H|T],V):-\+member(H,V),write(H),write(' '),findall(X,edge(H,X),L),append(T,L,Q),travel(Q,[H|V]).
+?-bfs(1).
+
+% DFS
+edge(1,2).
+edge(2,1).
+edge(2,3).
+edge(3,2).
+edge(3,4).
+edge(4,3).
+dfs(N,V,F):-edge(N,X),\+member(X,V),dfs(X,[X|V],F).
+dfs(_,V,V).
+connected:-dfs(1,[1],V),sort(V,S),S=[1,2,3,4]->write('Graph is CONNECTED');write('Graph is NOT CONNECTED').
+?-connected.
+
+% A*
+edge(a,b,4).
+edge(a,c,3).
+edge(b,d,5).
+edge(b,e,12).
+edge(c,f,7).
+edge(d,g,6).
+edge(e,g,2).
+edge(f,g,1).
+h(a,10).
+h(b,8).
+h(c,5).
+h(d,7).
+h(e,3).
+h(f,1).
+h(g,0).
+astar(G,G,[G],0).
+astar(S,G,[S|P],F):-edge(S,N,C),h(N,H),astar(N,G,P,F1),F is C+H+F1.
+?-astar(a,g,P,F).
+
+% MIN MAX
+value(win,1).
+value(loss,-1).
+value(draw,0).
+move(start,win).
+move(start,mid1).
+move(start,mid2).
+move(mid1,loss).
+move(mid1,draw).
+move(mid2,win).
+move(mid2,draw).
+minimax(State,Value):-value(State,Value).
+minimax(State,Best):-findall(V,(move(State,Next),minimax(Next,V)),L),max_list(L,Best).
+?-minimax(start,V).
+
+% 8 puzzle
+goal([1,2,3,4,5,6,7,8,0]).
+puzzle_move([0,B,C,D,E,F,G,H,I],[B,0,C,D,E,F,G,H,I]).
+puzzle_move([A,0,C,D,E,F,G,H,I],[A,C,0,D,E,F,G,H,I]).
+puzzle_move([A,B,C,D,E,F,G,0,I],[A,B,C,D,E,F,G,I,0]).
+puzzle_move([A,B,C,D,E,F,G,H,0],[A,B,C,D,E,F,G,0,H]).
+solve(State,Path):-puzzle(State,[State],Path).
+puzzle(State,Path,Path):-goal(State).
+puzzle(State,Visited,Path):-puzzle_move(State,Next),\+member(Next,Visited),puzzle(Next,[Next|Visited],Path).
+
+% N Queen
+safe([]).
+safe([Q|Qs]):-safe(Qs),attack(Q,Qs,1).
+attack(_,[],_).
+attack(Q,[Q1|Qs],D):-Q=\=Q1,abs(Q-Q1)=\=D,D1 is D+1,attack(Qs,D1).
+queen4(S):-permutation([1,2,3,4],S),safe(S).
+
+% Water Jug
+goal((2,_)).
+goal((_,2)).
+move((X,Y),(4,Y)):-X<4.
+move((X,Y),(X,3)):-Y<3.
+move((X,Y),(0,Y)):-X>0.
+move((X,Y),(X,0)):-Y>0.
+move((X,Y),(X1,Y1)):-X>0,Y<3,T is min(X,3-Y),X1 is X-T,Y1 is Y+T.
+move((X,Y),(X1,Y1)):-Y>0,X<4,T is min(Y,4-X),X1 is X+T,Y1 is Y-T.
+solve(State,Path):-waterjug(State,[State],Path).
+waterjug(State,Path,Path):-goal(State).
+waterjug(State,Visited,Path):-move(State,Next),\+member(Next,Visited),waterjug(Next,[Next|Visited],Path).
+
+% Block World
+:-dynamic on/2.
+on(a,table).
+on(b,table).
+on(c,a).
+clear(X):-\+on(_,X).
+move(X,Y):-clear(X),X\=Y,retract(on(X,_)),assert(on(X,Y)).
+show:-forall(on(X,Y),(write(X),write(' on '),write(Y),nl)).
+
+% Missionaries Cannibals (Python)
+from collections import deque
+start,goal=(3,3,1),(0,0,0)
+moves=[(1,0),(2,0),(0,1),(0,2),(1,1)]
+def safe(m,c):return 0<=m<=3 and 0<=c<=3 and (m==0 or m>=c) and (3-m==0 or 3-m>=3-c)
+def bfs():
+ q=deque([(start,[])])
+ vis=set()
+ while q:
+  (m,c,b),p=q.popleft()
+  if (m,c,b)==goal:return p+[(m,c,b)]
+  if (m,c,b) in vis:continue
+  vis.add((m,c,b))
+  for dm,dc in moves:
+   nm,nc=(m-dm,c-dc) if b else (m+dm,c+dc)
+   nb=1-b
+   if safe(nm,nc):q.append(((nm,nc,nb),p+[(m,c,b)]))
+ print(bfs())
+
+% Unification Resolution
+facts=["Fever(John)","Cough(John)"]
+rules={"Fever":"Flu","Cough":"Cold"}
+def resolve(q):
+ d=q.split("(")[0]
+ p=q.split("(")[1][:-1]
+ for f in facts:
+  s=f.split("(")[0]
+  n=f.split("(")[1][:-1]
+  if n==p and rules.get(s)==d:return True
+ return False
+
+% Fuzzy
+import numpy as np
+import skfuzzy as fuzz
+from skfuzzy import control as ctrl
+temperature=ctrl.Antecedent(np.arange(0,41,1),'temperature')
+fan_speed=ctrl.Consequent(np.arange(0,101,1),'fan_speed')
+temperature['cold']=fuzz.trimf(temperature.universe,[0,0,20])
+temperature['warm']=fuzz.trimf(temperature.universe,[15,25,35])
+temperature['hot']=fuzz.trimf(temperature.universe,[30,40,40])
+fan_speed['slow']=fuzz.trimf(fan_speed.universe,[0,0,50])
+fan_speed['medium']=fuzz.trimf(fan_speed.universe,[25,50,75])
+fan_speed['fast']=fuzz.trimf(fan_speed.universe,[50,100,100])
+rule1=ctrl.Rule(temperature['cold'],fan_speed['slow'])
+rule2=ctrl.Rule(temperature['warm'],fan_speed['medium'])
+rule3=ctrl.Rule(temperature['hot'],fan_speed['fast'])
+fan_ctrl=ctrl.ControlSystem([rule1,rule2,rule3])
+fan_sim=ctrl.ControlSystemSimulation(fan_ctrl)
+temp=float(input())
+fan_sim.input['temperature']=temp
+fan_sim.compute()
+print(fan_sim.output['fan_speed'])
+
+% CSP
+regions=["A","B","C","D"]
+colors=["Red","Green","Blue"]
+neighbors={"A":["B","C"],"B":["A","C","D"],"C":["A","B","D"],"D":["B","C"]}
+def safe(r,c,a):
+ for n in neighbors[r]:
+  if n in a and a[n]==c:return False
+ return True
+def solve(a):
+ if len(a)==len(regions):return a
+ for r in regions:
+  if r not in a:
+   region=r
+   break
+ for c in colors:
+  if safe(region,c,a):
+   a[region]=c
+   res=solve(a)
+   if res:return res
+   del a[region]
+ return None
+print(solve({}))
+</pre>
+</body>
+</html>
